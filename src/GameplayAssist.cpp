@@ -31,11 +31,11 @@ void GameplayAssist::PlayTicks(const NoteData& nd, const PlayerState* ps) {
    * fPositionSeconds ahead.  This is just to make sure that we request the
    * sound early enough for it to come out on time; the actual precise timing is
    * handled by SetStartTime. */
-  SongPosition& position =
-      GAMESTATE->m_pPlayerState[ps->m_PlayerNumber]->m_Position;
+  // The song clock, not the player's: ticks follow the music, never the
+  // player's audio offset.
+  const SongPosition& position = GAMESTATE->m_Position;
   float fPositionSeconds = position.m_fMusicSeconds;
 
-  // float fPositionSeconds = GAMESTATE->m_Position.m_fMusicSeconds;
   fPositionSeconds += SOUNDMAN->GetPlayLatency() +
                       (float)CommonMetrics::TICK_EARLY_SECONDS + 0.250f;
   const TimingData& timing =

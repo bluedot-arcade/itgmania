@@ -128,6 +128,7 @@ class PlayerOptions {
         m_MinTNSToHideNotes(PREFSMAN->m_MinTNSToHideNotes) {
     m_sNoteSkin = "";
     m_fVisualDelay = 0.0f;
+    m_fAudioOffset = 0.0f;
     ZERO(m_fAccels);
     ONE(m_SpeedfAccels);
     ZERO(m_fEffects);
@@ -478,6 +479,10 @@ class PlayerOptions {
   /** @brief The Visual Delay additionally applied on a per-player basis in ms.
    */
   float m_fVisualDelay;
+
+  /** @brief Per-player audio offset in seconds, added on top of the global
+   * offset. Shifts both note display and judgment, like the global offset. */
+  float m_fAudioOffset;
 
   /** @brief The TimingWindow that can be disabled.
    *  Valid values are only W1-W5 which map to indices 0-5 respectively.

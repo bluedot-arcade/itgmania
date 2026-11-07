@@ -149,6 +149,7 @@ void PlayerOptions::Init() {
   m_bCosecant = false;
   m_sNoteSkin = "";
   m_fVisualDelay = 0.0f;
+  m_fAudioOffset = 0.0f;
   m_twDisabledWindows.reset();
   ZERO(m_fMovesX);
   ONE(m_SpeedfMovesX);
@@ -273,6 +274,7 @@ void PlayerOptions::Approach(const PlayerOptions& other, float fDeltaSeconds) {
   DO_COPY(m_MinTNSToHideNotes);
   DO_COPY(m_sNoteSkin);
   DO_COPY(m_fVisualDelay);
+  DO_COPY(m_fAudioOffset);
   DO_COPY(m_twDisabledWindows);
 #undef APPROACH
 #undef DO_COPY
@@ -726,6 +728,10 @@ void PlayerOptions::GetMods(
     // Format the string to be something like "10ms VisualDelay".
     // Note that we don't process sub-millisecond visual delay.
     AddTo.push_back(ssprintf("%.0fms VisualDelay", m_fVisualDelay * 1000.0f));
+  }
+
+  if (std::abs(m_fAudioOffset) > 0.0001f) {
+    AddTo.push_back(ssprintf("%.0fms AudioOffset", m_fAudioOffset * 1000.0f));
   }
 
   if (m_twDisabledWindows.count() != 0) {
@@ -1482,6 +1488,8 @@ bool PlayerOptions::FromOneModString(
     m_bCosecant = on;
   } else if (sBit == "visualdelay") {
     m_fVisualDelay = level;
+  } else if (sBit == "audiooffset") {
+    m_fAudioOffset = level;
   } else if (level == 0 && disabledWindows.Compare(sBit))  // "No w1" etc.
   {
     // We come into this condition if there is at least a single window present
@@ -1753,6 +1761,7 @@ bool PlayerOptions::operator==(const PlayerOptions& other) const {
     return false;
   }
   COMPARE(m_fVisualDelay);
+  COMPARE(m_fAudioOffset);
   COMPARE(m_twDisabledWindows);  // != is defined correctly for ordered sets.
   for (int i = 0; i < PlayerOptions::NUM_ACCELS; ++i) {
     COMPARE(m_fAccels[i]);
@@ -1839,6 +1848,7 @@ PlayerOptions& PlayerOptions::operator=(const PlayerOptions& other) {
   CPY(m_bZBuffer);
   CPY(m_bCosecant);
   CPY(m_fVisualDelay);
+  CPY(m_fAudioOffset);
   CPY(m_twDisabledWindows);
   CPY_SPEED(fDark);
   CPY_SPEED(fBlind);
@@ -2077,6 +2087,7 @@ std::string PlayerOptions::GetSavedPrefsString() const {
   SAVE(m_bMuteOnError);
   SAVE(m_sNoteSkin);
   SAVE(m_fVisualDelay);
+  SAVE(m_fAudioOffset);
   SAVE(m_twDisabledWindows);
 #undef SAVE
   return po_prefs.GetString();
@@ -2125,6 +2136,7 @@ void PlayerOptions::ResetPrefs(ResetPrefsType type) {
   // Don't clear this.
   // CPY( m_sNoteSkin );
   CPY(m_fVisualDelay);
+  CPY(m_fAudioOffset);
   CPY(m_twDisabledWindows);
 #undef CPY
 }
@@ -2467,6 +2479,7 @@ class LunaPlayerOptions : public Luna<PlayerOptions> {
   ENUM_INTERFACE(MinTNSToHideNotes, MinTNSToHideNotes, TapNoteScore);
 
   FLOAT_NO_SPEED_INTERFACE(VisualDelay, VisualDelay, true);
+  FLOAT_NO_SPEED_INTERFACE(AudioOffset, AudioOffset, true);
 
   static int DisableTimingWindow(T* p, lua_State* L) {
     int original_top = lua_gettop(L);
@@ -2966,6 +2979,7 @@ class LunaPlayerOptions : public Luna<PlayerOptions> {
     ADD_METHOD(FailSetting);
     ADD_METHOD(MinTNSToHideNotes);
     ADD_METHOD(VisualDelay);
+    ADD_METHOD(AudioOffset);
 
     ADD_METHOD(DisableTimingWindow);
     ADD_METHOD(ResetDisabledTimingWindows);

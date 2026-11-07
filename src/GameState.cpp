@@ -1264,6 +1264,17 @@ void GameState::ResetStageStatistics() {
   m_iStageSeed = rand();
 }
 
+// Shifts the player's clock the same way the global offset shifts the chart.
+// Editing and autosync measure against the global offset alone.
+static float GetPlayerAudioOffset(const PlayerOptions& options) {
+  const SongOptions& song_options = GAMESTATE->m_SongOptions.GetCurrent();
+  if (GAMESTATE->IsEditing() ||
+      song_options.m_AutosyncType != AutosyncType_Off) {
+    return 0.0f;
+  }
+  return song_options.m_fMusicRate * options.m_fAudioOffset;
+}
+
 void GameState::UpdateSongPosition(
     float fPositionSeconds, const TimingData& timing,
     const RageTimer& timestamp) {
@@ -1285,11 +1296,11 @@ void GameState::UpdateSongPosition(
 
   FOREACH_EnabledPlayer(pn) {
     if (m_pCurSteps[pn]) {
-      float fAdditionalVisualDelay =
-          m_pPlayerState[pn]->m_PlayerOptions.GetPreferred().m_fVisualDelay;
+      const PlayerOptions& options =
+          m_pPlayerState[pn]->m_PlayerOptions.GetPreferred();
       m_pPlayerState[pn]->m_Position.UpdateSongPosition(
-          fPositionSeconds, *m_pCurSteps[pn]->GetTimingData(), timestamp,
-          fAdditionalVisualDelay);
+          fPositionSeconds + GetPlayerAudioOffset(options),
+          *m_pCurSteps[pn]->GetTimingData(), timestamp, options.m_fVisualDelay);
       Actor::SetPlayerBGMBeat(
           pn, m_pPlayerState[pn]->m_Position.m_fSongBeatVisible,
           m_pPlayerState[pn]->m_Position.m_fSongBeatNoOffset);
