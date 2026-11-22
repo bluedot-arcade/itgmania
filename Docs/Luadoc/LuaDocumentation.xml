@@ -5576,6 +5576,17 @@ Details of the <code>event</code> table:
 	<Function name='OpenOptionsList' return='void' arguments='PlayerNumber pn'>
 		Opens the OptionsList for Player <code>pn</code>
 	</Function>
+	<Function name='SetLocalProfile' return='int' arguments='PlayerNumber pn, int profileIndex'>
+		Loads the local profile at <code>profileIndex</code> on Player <code>pn</code>'s side,
+		joining the side if needed. The profile it replaces is saved first. If the other side
+		holds the same profile, that side is saved and unjoined.<br /><br />
+		Broadcasts <code>PlayerProfileSet</code> on success.<br /><br />
+		Returns:<br />
+		• <code>0</code> on success<br />
+		• <code>1</code> when <code>profileIndex</code> exceeds the highest local profile index<br />
+		• <code>2</code> when <code>profileIndex</code> is below 0<br />
+		• <code>3</code> when the side could not join
+	</Function>
 	<Function name='setupcoursestagemods' theme='_fallback' return='void' arguments=''>
 		[02 StageMods.lua] Sets up modifiers for course modes.
 	</Function>

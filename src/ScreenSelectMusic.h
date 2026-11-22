@@ -65,6 +65,7 @@ class ScreenSelectMusic : public ScreenWithMenuElements {
   void OnConfirmSongDeletion();
 
   bool can_open_options_list(PlayerNumber pn);
+  int SetLocalProfile(PlayerNumber pn, int profile_index);
 
   // Lua
   virtual void PushSelf(lua_State* L);

@@ -25,6 +25,7 @@
 #include "LocalizedString.h"
 #include "LuaManager.h"
 #include "MenuTimer.h"
+#include "MemoryCardManager.h"
 #include "MessageManager.h"
 #include "ModsGroup.h"
 #include "OptionsList.h"
@@ -2079,6 +2080,63 @@ bool ScreenSelectMusic::can_open_options_list(PlayerNumber pn) {
   return true;
 }
 
+int ScreenSelectMusic::SetLocalProfile(PlayerNumber pn, int profile_index) {
+  if (profile_index >= PROFILEMAN->GetNumLocalProfiles()) {
+    return 1;
+  }
+  if (profile_index < 0) {
+    return 2;
+  }
+
+  const std::string profile_id =
+      PROFILEMAN->GetLocalProfileIDFromIndex(profile_index);
+  const Profile* profile = PROFILEMAN->GetLocalProfile(profile_id);
+  auto holds_profile = [profile](PlayerNumber p) {
+    return GAMESTATE->IsHumanPlayer(p) && PROFILEMAN->IsPersistentProfile(p) &&
+           PROFILEMAN->GetProfile(p) == profile;
+  };
+
+  // A late join loads the side's default local profile, so it must already
+  // name the new one.
+  PROFILEMAN->m_sDefaultLocalProfileID[pn].Set(profile_id);
+
+  // Join before ejecting the other side, so a human player is always left.
+  if (!GAMESTATE->IsHumanPlayer(pn)) {
+    GAMESTATE->JoinPlayer(pn);
+    if (!GAMESTATE->IsHumanPlayer(pn)) {
+      return 3;
+    }
+  }
+
+  PlayerNumber opponent = OPPOSITE_PLAYER[pn];
+  // The other side stays joined as a guest: unjoining and rejoining it in the
+  // same frame, as a swap of the two sides does, leaves it half joined.
+  if (holds_profile(opponent)) {
+    GAMESTATE->SavePlayerProfile(opponent);
+    MEMCARDMAN->UnlockCard(opponent);
+    MEMCARDMAN->UnmountCard(opponent);
+    PROFILEMAN->UnloadProfile(opponent);
+    PROFILEMAN->m_sDefaultLocalProfileID[opponent].Set("");
+    Message guest(MessageIDToString(Message_PlayerProfileSet));
+    guest.SetParam("Player", opponent);
+    MESSAGEMAN->Broadcast(guest);
+  }
+
+  if (!holds_profile(pn)) {
+    GAMESTATE->SavePlayerProfile(pn);
+    MEMCARDMAN->UnlockCard(pn);
+    MEMCARDMAN->UnmountCard(pn);
+    PROFILEMAN->UnloadProfile(pn);
+    PROFILEMAN->LoadLocalProfileFromMachine(pn);
+    GAMESTATE->LoadCurrentSettingsFromProfile(pn);
+  }
+
+  Message msg(MessageIDToString(Message_PlayerProfileSet));
+  msg.SetParam("Player", pn);
+  MESSAGEMAN->Broadcast(msg);
+  return 0;
+}
+
 // lua start
 #include "LuaBinding.h"
 
@@ -2105,12 +2163,18 @@ class LunaScreenSelectMusic : public Luna<ScreenSelectMusic> {
     lua_pushboolean(L, p->can_open_options_list(pn));
     return 1;
   }
+  static int SetLocalProfile(T* p, lua_State* L) {
+    PlayerNumber pn = Enum::Check<PlayerNumber>(L, 1);
+    lua_pushinteger(L, p->SetLocalProfile(pn, IArg(2)));
+    return 1;
+  }
 
   LunaScreenSelectMusic() {
     ADD_METHOD(GetGoToOptions);
     ADD_METHOD(GetMusicWheel);
     ADD_METHOD(OpenOptionsList);
     ADD_METHOD(CanOpenOptionsList);
+    ADD_METHOD(SetLocalProfile);
   }
 };
 
